@@ -1,0 +1,2155 @@
+{
+  "info": {
+    "name": "Sure Formation Partner API",
+    "description": "UK and Irish company formations, filings and webhooks. Set the api_key variable in your environment, then run Formations > Create a formation. Every POST gets an Idempotency-Key automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "0.1.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.request.method === 'POST' && !pm.request.headers.has('Idempotency-Key')) {",
+          "  const key = pm.variables.replaceIn('{{$guid}}');",
+          "  pm.request.headers.add({ key: 'Idempotency-Key', value: key });",
+          "  pm.collectionVariables.set('last_idempotency_key', key);",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "let body = null;",
+          "try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+          "if (pm.response.code >= 400 && body) { console.log('Error', body.code, 'request', body.request_id); }",
+          "const data = body && body.data;",
+          "if (data && !Array.isArray(data) && data.id) {",
+          "  const path = pm.request.url.getPath();",
+          "  const names = { formations: 'formation_id', companies: 'company_id', filings: 'filing_id', 'service-requests': 'service_request_id', customers: 'customer_id', 'webhook-endpoints': 'endpoint_id', events: 'event_id' };",
+          "  const segment = path.split('/').filter(Boolean).find((s) => names[s]);",
+          "  if (segment) pm.collectionVariables.set(names[segment], data.id);",
+          "  if (data.secret) pm.collectionVariables.set('webhook_secret', data.secret);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "formation_id",
+      "value": ""
+    },
+    {
+      "key": "company_id",
+      "value": ""
+    },
+    {
+      "key": "filing_id",
+      "value": ""
+    },
+    {
+      "key": "service_request_id",
+      "value": ""
+    },
+    {
+      "key": "customer_id",
+      "value": ""
+    },
+    {
+      "key": "endpoint_id",
+      "value": ""
+    },
+    {
+      "key": "event_id",
+      "value": ""
+    },
+    {
+      "key": "document_id",
+      "value": ""
+    },
+    {
+      "key": "person_id",
+      "value": ""
+    },
+    {
+      "key": "share_class_id",
+      "value": ""
+    },
+    {
+      "key": "shareholding_id",
+      "value": ""
+    },
+    {
+      "key": "last_idempotency_key",
+      "value": ""
+    },
+    {
+      "key": "webhook_secret",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Billing",
+      "item": [
+        {
+          "name": "Retrieve the balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/balance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "balance"
+              ]
+            },
+            "description": "Amounts are in minor units (pence or cent). `method` is how API orders are paid: `balance` or `card`."
+          }
+        },
+        {
+          "name": "List balance entries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/balance/entries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "balance",
+                "entries"
+              ]
+            },
+            "description": "Newest first, 50 a page. Follow `meta.next_cursor` (pass it as `cursor`) for older entries."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalogue",
+      "item": [
+        {
+          "name": "List products",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "market",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Formation packages and add-on services you can order in the market, with your wholesale price in minor\nunits (pence or cent). Use a product's `id` when you create a formation."
+          }
+        },
+        {
+          "name": "Check a company name",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/name-check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "name-check"
+              ],
+              "query": [
+                {
+                  "key": "market",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "name",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "`can_proceed` is false when the name is taken or not allowed; a formation cannot be created with it. When\nthe register could not be searched (`checked` false) you may go ahead: we check the name again before\nfiling. Sensitive or restricted words may need extra approval or supporting documents."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Companies",
+      "item": [
+        {
+          "name": "List companies",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies"
+              ],
+              "query": [
+                {
+                  "key": "market",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "external_reference",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_from",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_to",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, `limit` a page (50 by default, at most 100), in both markets unless you filter by `market`.\nIncludes your website customers' companies (`channel` \"web\") as well as those on your API account. Filter by\nregister `status` (for example `active` in the UK, `normal` in Ireland), `customer_id`, `external_reference`\nor creation date (`created_from`, `created_to`, inclusive), or search the name, company number and external\nreference with `q`. Follow `meta.next_cursor` (pass it as `cursor`)."
+          }
+        },
+        {
+          "name": "Import a company",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"market\": \"uk\",\n  \"company_number\": \"string\",\n  \"authentication_code\": \"string\",\n  \"company_name\": \"string\",\n  \"customer_id\": \"string\",\n  \"external_reference\": \"string\",\n  \"metadata\": [\n    \"string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Adds an existing company to your account so you can order filings and services for it. UK: the company\nnumber and its Companies House authentication code (stored encrypted, never returned; Companies House checks\nit on the first filing). `company_name` is only needed when the register cannot be read. Ireland: the CRO\ncompany number only. Importing a company you already have returns it (200) and, in the UK, replaces the code."
+          }
+        },
+        {
+          "name": "Retrieve a company",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update a company's attribution",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"string\",\n  \"external_reference\": \"string\",\n  \"metadata\": [\n    \"string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sets `customer_id`, `external_reference` and `metadata` only (register details come from the registry).\nAllowed on your website customers' companies too. Only the fields you send change; send null to clear one.\n`metadata` replaces the stored object (send `{}` to clear it)."
+          }
+        },
+        {
+          "name": "List what can be ordered for a company",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "services"
+              ]
+            },
+            "description": "The filings (`type` for POST /v1/companies/{id}/filings, with the `fields` its `data` takes) and the service\nrequests (`type` for POST /v1/companies/{id}/service-requests, with the `fields` its `answers` and `files`\ntake) that apply to this company and are on sale, at your wholesale price: `service` net of VAT\n(`vat_applies`), plus any `registry_fee` (outside the scope of VAT). An `included` filing costs nothing."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "List customers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "external_reference",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_from",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_to",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, `limit` a page (50 by default, at most 100). Filter by `external_reference`, the creation date\n(`created_from`, `created_to`, inclusive) or search name, email and external reference with `q`. Follow\n`meta.next_cursor` (pass it as `cursor`)."
+          }
+        },
+        {
+          "name": "Create a customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"string\",\n  \"email\": \"string\",\n  \"phone\": \"string\",\n  \"external_reference\": \"string\",\n  \"metadata\": [\n    \"string\"\n  ],\n  \"notifications\": \"partner\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`external_reference` is your own id for the client and must be unique among your customers."
+          }
+        },
+        {
+          "name": "Retrieve a customer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customer_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customer_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update a customer",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customer_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customer_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"string\",\n  \"email\": \"string\",\n  \"phone\": \"string\",\n  \"external_reference\": \"string\",\n  \"metadata\": [\n    \"string\"\n  ],\n  \"notifications\": \"partner\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only the fields you send change; send null to clear one. `metadata` replaces the stored object (send `{}` to\nclear it)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "List a formation's documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload a document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "documents"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "type",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "description": "Multipart form with `type` and `file` (a PDF, up to 20 MB in the UK and 10 MB in Ireland). UK types:\narticles, name_approval, same_name_consent. Irish types: constitution, name_reservation_certificate,\nname_consent_letter, section_140_statement, and signed_signature_pages (the CRO signature pages, signed and\nscanned, while GET /v1/formations/{id}/signatures is pending: it marks the signers signed by upload and goes to\nthe CRO with our review; 409 `signatures_not_requested` otherwise). Replaces an earlier upload of the same type."
+          }
+        },
+        {
+          "name": "Upload a company document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "documents"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "type",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "title",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "metadata",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "Multipart form: `file` (PDF, PNG or JPG, up to 10 MB), `type`, an optional `title` and optional `metadata`.\nUse it to keep historic documents with the company. It appears in the company's documents and downloads\nthrough GET /v1/documents/{id}/download. Only for companies on your API account (`company_read_only` for\nyour website customers' companies). Safe to retry with the same Idempotency-Key."
+          }
+        },
+        {
+          "name": "List a company's documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "documents"
+              ]
+            },
+            "description": "Documents the registry returned for the company's filings (UK) and documents you uploaded, newest first.\nDownload one with GET /v1/documents/{id}/download."
+          }
+        },
+        {
+          "name": "Download a document",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{document_id}}/download",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{document_id}}",
+                "download"
+              ]
+            },
+            "description": "Streams the file. Only documents of your own formations and companies."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filings",
+      "item": [
+        {
+          "name": "List a company's filings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/filings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "filings"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_from",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_to",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, `limit` a page (50 by default, at most 100). Filter by `status` or creation date\n(`created_from`, `created_to`, inclusive), or search the filing type (and, in Ireland, the reference) with\n`q`. Follow `meta.next_cursor` (pass it as `cursor`)."
+          }
+        },
+        {
+          "name": "Create a filing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/filings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "filings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"string\",\n  \"data\": [\n    \"string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Starts a filing of `type` for the company (sending the same type again while a draft is open returns that\ndraft), priced at your wholesale price, and saves `data` when given. `data` takes the type's `fields` from\nGET /v1/companies/{id}/services; errors come back keyed `data.<field>`. Nothing is charged until you submit."
+          }
+        },
+        {
+          "name": "Retrieve a filing",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/filings/{{filing_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "filings",
+                "{{filing_id}}"
+              ]
+            },
+            "description": "With `summary` (the saved answers as our team sees them, personal data masked) and, while it can be edited,\n`problems` (what still stops it being submitted)."
+          }
+        },
+        {
+          "name": "Update a filing",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/filings/{{filing_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "filings",
+                "{{filing_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": [\n    \"string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Saves `data` on a draft filing (or one sent back with changes requested). Fields left out keep their saved\nvalue; an object field (such as an address) updates the keys it names."
+          }
+        },
+        {
+          "name": "Submit a filing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/filings/{{filing_id}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "filings",
+                "{{filing_id}}",
+                "submit"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing_method\": \"balance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Checks the filing is complete first (a `filing_not_ready` problem lists what is missing, and nothing is\ncharged), then pays for it with `billing_method` (your default for the market when left out; nothing is\ncharged for an included filing) and sends it to our team for review. Safe to retry with the same\nIdempotency-Key."
+          }
+        },
+        {
+          "name": "Cancel a filing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/filings/{{filing_id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "filings",
+                "{{filing_id}}",
+                "cancel"
+              ]
+            },
+            "description": "Only a draft that has not been paid for; nothing is charged."
+          }
+        },
+        {
+          "name": "Upload a filing document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/filings/{{filing_id}}/files",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "filings",
+                "{{filing_id}}",
+                "files"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "field",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "description": "Multipart: `field` (one of the type's `files` from GET /v1/companies/{id}/services, such as\n\"supporting_document\" or \"financial_statements\") and `file` (a PDF, checked with the same rules as our\ncustomer forms). Uploading again to the same field replaces the document. Draft filings only.\n\nIrish filings awaiting signature: `field` \"signed_signature_pages\" uploads the CRO signature pages (from\nGET /v1/filings/{id}/signature-pages), signed and scanned (PDF, up to 10 MB). They are sent to the CRO and the\nfiling moves to signed, as when our staff upload them; 409 `filing_not_awaiting_signature` otherwise."
+          }
+        },
+        {
+          "name": "Pay a late filing fee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/filings/{{filing_id}}/late-fee/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "filings",
+                "{{filing_id}}",
+                "late-fee",
+                "pay"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing_method\": \"balance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Irish filings only. When the CRO late filing fee rises above what you paid before we file, we charge the\ndifference to your default billing method at once; when that fails you receive `filing.late_fee_due` and\nthe filing waits until you pay it here, with `billing_method` (your default when left out). Safe to retry\nwith the same Idempotency-Key."
+          }
+        },
+        {
+          "name": "Download a filing's signature pages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/filings/{{filing_id}}/signature-pages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "filings",
+                "{{filing_id}}",
+                "signature-pages"
+              ]
+            },
+            "description": "Irish filings: the CRO signature pages for the director or secretary to sign, once the filing is\nawaiting_signature (you receive `filing.awaiting_signature`). Streams the PDF; 404 when there are none."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Formations",
+      "item": [
+        {
+          "name": "List formations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations"
+              ],
+              "query": [
+                {
+                  "key": "market",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "customer_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "external_reference",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_from",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_to",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, `limit` a page (50 by default, at most 100), in both markets unless you filter by `market`.\nIncludes the formations ordered on your website (`channel` \"web\") as well as your API formations. Filter by\n`status`, `customer_id`, `external_reference` or creation date (`created_from`, `created_to`, inclusive), or\nsearch the company name, company number, reference and external reference with `q`. Follow\n`meta.next_cursor` (pass it as `cursor`) for older formations."
+          }
+        },
+        {
+          "name": "Create a formation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"market\": \"uk\",\n  \"package\": \"string\",\n  \"services\": [\n    \"string\"\n  ],\n  \"company_name\": \"string\",\n  \"same_name_consent\": true,\n  \"signature_collection\": \"sure_formation\",\n  \"customer_id\": \"string\",\n  \"external_reference\": \"string\",\n  \"metadata\": [\n    \"string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates a draft formation and its order, priced at your wholesale price, after checking the name. Sending\nthe same company name again returns the same unpaid draft. Nothing is charged until you submit it. A UK name\nalready on the register needs `same_name_consent` (and the consent uploaded before submitting)."
+          }
+        },
+        {
+          "name": "Retrieve a formation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}"
+              ]
+            },
+            "description": "With its company details, people (personal data masked), capital, declarations and `readiness`."
+          }
+        },
+        {
+          "name": "Update a formation's attribution",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"string\",\n  \"external_reference\": \"string\",\n  \"metadata\": [\n    \"string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sets `customer_id`, `external_reference` and `metadata` only (the company details have their own\nendpoints). Allowed on website formations too. Only the fields you send change; send null to clear one.\n`metadata` replaces the stored object (send `{}` to clear it)."
+          }
+        },
+        {
+          "name": "List a formation's status history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "events"
+              ]
+            },
+            "description": "Oldest first. `note` carries the reason when changes were requested or the registry rejected it."
+          }
+        },
+        {
+          "name": "Retrieve a formation's signatures",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/signatures",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "signatures"
+              ]
+            },
+            "description": "Irish formations only (a UK formation answers 404). The CRO signature pages must be signed by the declarant,\neach director and secretary (consent to act) and each subscriber before we can file. `status` is\nnot_requested until the CRO prepares the pages (you receive `formation.signatures_required`), pending while\nsignatures are outstanding, and signed once the signed pages are in (`formation.signatures_completed`). With\n`signature_collection` \"partner\", download `signature_pages`, have them signed and upload the scan to\nPOST /v1/formations/{id}/documents with type `signed_signature_pages`."
+          }
+        },
+        {
+          "name": "Submit a formation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "submit"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing_method\": \"balance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Checks the formation is complete first (a `formation_not_ready` problem lists what is missing, and nothing is\ncharged), then pays for the order with `billing_method` (your default for the market when left out) and\nsends the formation for review. Safe to retry with the same Idempotency-Key."
+          }
+        },
+        {
+          "name": "Cancel a formation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "cancel"
+              ]
+            },
+            "description": "Only while it has not been paid for (before it is submitted); nothing is charged."
+          }
+        },
+        {
+          "name": "Update the company details",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/company",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "company"
+              ]
+            },
+            "description": "UK: registered_email, jurisdiction, lawful_purpose, articles_type, sic_codes (companies) or\nall_members_designated (LLPs). Ireland: name, name_ending, alternative_names, principal_activity, nace_codes,\nconstitution_type, objects, name_reserved, name_reservation_number. Upload bespoke articles or a constitution\nfirst with POST /formations/{id}/documents."
+          }
+        },
+        {
+          "name": "Update the registered office",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/registered-office",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "registered-office"
+              ]
+            },
+            "description": "UK: registered_office {line_1, line_2, town, county, postcode, country}, business_address (optional).\nIreland: registered_email, and use_office_service, use_agent with agent_number, or registered_office\n{line_1, line_2, town, county, eircode}."
+          }
+        },
+        {
+          "name": "Add a person",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/people",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "people"
+              ]
+            },
+            "description": "An officer, member, shareholder (subscriber), guarantor or person with significant control (beneficial\nowner), with their roles. Returns the person (personal data masked)."
+          }
+        },
+        {
+          "name": "Replace a person",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/people/{{person_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "people",
+                "{{person_id}}"
+              ]
+            },
+            "description": "Send every field again, as when adding. Declarations already made for the person are withdrawn."
+          }
+        },
+        {
+          "name": "Remove a person",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/people/{{person_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "people",
+                "{{person_id}}"
+              ]
+            },
+            "description": "With their roles, shareholdings and declarations."
+          }
+        },
+        {
+          "name": "Add a share class",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/share-classes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "share-classes"
+              ]
+            },
+            "description": "UK: name, currency, nominal_value, prescribed_particulars. Ireland: name, nominal_value (euro), rights."
+          }
+        },
+        {
+          "name": "Remove a share class",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/share-classes/{{share_class_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "share-classes",
+                "{{share_class_id}}"
+              ]
+            },
+            "description": "With the shareholdings in it."
+          }
+        },
+        {
+          "name": "Add a shareholding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/shareholdings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "shareholdings"
+              ]
+            },
+            "description": "person_id (a shareholder or subscriber of this formation), share_class_id, quantity and\namount_paid_per_share (decimal string). In Ireland a second holding in the same class replaces the first."
+          }
+        },
+        {
+          "name": "Remove a shareholding",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/shareholdings/{{shareholding_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "shareholdings",
+                "{{shareholding_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set the guarantees",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/guarantees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "guarantees"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guarantees\": [\n    {\n      \"person_id\": \"string\",\n      \"amount\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Companies limited by guarantee: guarantees [{person_id, amount}], the amount each guarantor (UK) or member\n(Ireland) guarantees, in minor units of the market currency."
+          }
+        },
+        {
+          "name": "Set the EEA director compliance (Ireland)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/compliance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "compliance"
+              ]
+            },
+            "description": "eea_compliance: eea_director, section_137_bond (bond_number, bond_starts_on, bond_expires_on),\nsection_140_statement (upload the statement first, then section_140_declared) or nominee_director."
+          }
+        },
+        {
+          "name": "Set the declarations",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/formations/{{formation_id}}/declarations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "formations",
+                "{{formation_id}}",
+                "declarations"
+              ]
+            },
+            "description": "You make them on behalf of the people named, with their consent. UK: appropriate_address, no_psc_statement\n(booleans), consent_to_act and memorandum_authentication (lists of person ids). Ireland: declarations\n[{type, person_id (null for the company)}]. Anything left out is withdrawn."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Partner",
+      "item": [
+        {
+          "name": "Retrieve the partner and key behind this request",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/partner",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partner"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sandbox",
+      "item": [
+        {
+          "name": "Simulate a formation outcome (sandbox)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sandbox/formations/{{formation_id}}/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sandbox",
+                "formations",
+                "{{formation_id}}",
+                "simulate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"approved\",\n  \"note\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Moves a submitted formation through review and the registry to `outcome` (approved, changes_requested,\nincorporated or rejected), firing the same webhooks as the live service. `incorporated` sets a test company\nnumber and attaches a placeholder certificate. `note` is the reason for changes_requested and rejected."
+          }
+        },
+        {
+          "name": "Simulate a filing outcome (sandbox)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sandbox/filings/{{filing_id}}/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sandbox",
+                "filings",
+                "{{filing_id}}",
+                "simulate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"accepted\",\n  \"note\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Moves a submitted filing through review and the registry to `outcome`: `accepted` (UK accepted, Ireland\nregistered) or `rejected` (UK rejected, Ireland returned, with `note` as the reason), firing the same\n`filing.updated` webhooks as the live service. Nothing is sent to a registry and the company record is not\nchanged."
+          }
+        },
+        {
+          "name": "Add test credit to your balance (sandbox)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sandbox/balance/top-up",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sandbox",
+                "balance",
+                "top-up"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"market\": \"uk\",\n  \"amount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Credits `amount` (minor units, 100 to 1,000,000) to your sandbox balance in `market`, as an adjustment\ndescribed \"Sandbox test credit\". Safe to retry with the same Idempotency-Key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Service requests",
+      "item": [
+        {
+          "name": "List a company's service requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/service-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "service-requests"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_from",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_to",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, `limit` a page (50 by default, at most 100). Filter by creation date (`created_from`,\n`created_to`, inclusive) or search the service type with `q`. Follow `meta.next_cursor` (pass it as `cursor`)."
+          }
+        },
+        {
+          "name": "Create a service request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/service-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "service-requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"string\",\n  \"answers\": [\n    \"string\"\n  ],\n  \"files\": [\n    \"string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`type` and the `answers` and `files` it takes come from GET /v1/companies/{id}/services. Send JSON, or\nmultipart/form-data when there are files (`answers[field]`, `files[field]`; PDF, Word or images, up to 10 MB\neach). Sending the same type again while the earlier request is unpaid updates that request. Nothing is\ncharged until you submit."
+          }
+        },
+        {
+          "name": "Retrieve a service request",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/service-requests/{{service_request_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service-requests",
+                "{{service_request_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit a service request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/service-requests/{{service_request_id}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service-requests",
+                "{{service_request_id}}",
+                "submit"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing_method\": \"balance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Pays for it with `billing_method` (your default for the market when left out); our team then starts the\nwork. Submitting a paid request again changes nothing. Safe to retry with the same Idempotency-Key."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "List webhook endpoints",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook-endpoints",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook-endpoints"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create a webhook endpoint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook-endpoints",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook-endpoints"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"string\",\n  \"events\": [\n    \"*\"\n  ],\n  \"description\": \"string\",\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Events are signed with the returned `secret` (shown only now). Subscribe to specific `events`, or `[\"*\"]`\nfor all of them."
+          }
+        },
+        {
+          "name": "Retrieve a webhook endpoint",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook-endpoints/{{endpoint_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                "{{endpoint_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update a webhook endpoint",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook-endpoints/{{endpoint_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                "{{endpoint_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"string\",\n  \"events\": [\n    \"*\"\n  ],\n  \"description\": \"string\",\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set `enabled` to true to switch an endpoint back on after it was switched off for failing."
+          }
+        },
+        {
+          "name": "Delete a webhook endpoint",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook-endpoints/{{endpoint_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                "{{endpoint_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rotate an endpoint's signing secret",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhook-endpoints/{{endpoint_id}}/rotate-secret",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                "{{endpoint_id}}",
+                "rotate-secret"
+              ]
+            },
+            "description": "Returns the new secret. For 24 hours events carry a second signature made with the old secret, so you can\ndeploy the new one without missing events."
+          }
+        },
+        {
+          "name": "List events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, 50 a page; filter by `type`. Follow `meta.next_cursor` (pass it as `cursor`) for older events."
+          }
+        },
+        {
+          "name": "Retrieve an event, with its delivery attempts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{event_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{event_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
