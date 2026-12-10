@@ -214,10 +214,15 @@
                   "key": "name",
                   "value": "",
                   "disabled": true
+                },
+                {
+                  "key": "company_type",
+                  "value": "",
+                  "disabled": true
                 }
               ]
             },
-            "description": "`can_proceed` is false when the name is taken or not allowed; a formation cannot be created with it. When\nthe register could not be searched (`checked` false) you may go ahead: we check the name again before\nfiling. Sensitive or restricted words may need extra approval or supporting documents."
+            "description": "`can_proceed` is false when the name is taken or not allowed; a formation cannot be created with it. When\nthe register could not be searched (`checked` false) you may go ahead: we check the name again before\nfiling. Sensitive or restricted words may need extra approval or supporting documents; `consent_from` names\nthe body to ask when it is known.\n\nStatus `invalid` (both markets) means the name can never be registered as typed, and `message` says why:\ncharacters the register does not accept, a prohibited (offensive) word, or, for the UK, an ending of another\nlegal form (\"Inc\", \"LLC\", \"GmbH\"), an ending that does not suit `company_type` (when sent), or an Irish\nending. UK `same_name_allowed` is true for a name the same as an existing one (`taken` or `similar`): it can still be\nregistered with the group consent of that company."
           }
         }
       ]
