@@ -183,7 +183,7 @@
                 }
               ]
             },
-            "description": "Formation packages and add-on services you can order in the market, with your wholesale price in minor\nunits (pence or cent). Use a product's `id` when you create a formation."
+            "description": "Formation packages and add-on services you can order in the market, with your wholesale price in minor\nunits (pence or cent). Use a product's `id` when you create a formation. A package's `company_type` is the\ncompany it forms (UK: `private_shares`, `private_guarantee`, `plc` or `llp`; Ireland: `ltd`, `dac`, `clg`);\nthe name ending must suit it. Services have `company_type` null."
           }
         },
         {
@@ -413,7 +413,7 @@
                 "services"
               ]
             },
-            "description": "The filings (`type` for POST /v1/companies/{id}/filings, with the `fields` its `data` takes) and the service\nrequests (`type` for POST /v1/companies/{id}/service-requests, with the `fields` its `answers` and `files`\ntake) that apply to this company and are on sale, at your wholesale price: `service` net of VAT\n(`vat_applies`), plus any `registry_fee` (outside the scope of VAT). An `included` filing costs nothing."
+            "description": "The filings (`type` for POST /v1/companies/{id}/filings, with the `fields` its `data` takes) and the service\nrequests (`type` for POST /v1/companies/{id}/service-requests, with the `fields` its `answers` and `files`\ntake) that apply to this company and are on sale, at your wholesale price: `service` net of VAT\n(`vat_applies`), plus any `registry_fee` (outside the scope of VAT). An `included` filing costs nothing. The\norder may also carry a \"Service charge\" line (the per-order fee and any card fees passed on), with VAT."
           }
         }
       ]
@@ -1986,7 +1986,7 @@
                 }
               }
             },
-            "description": "Events are signed with the returned `secret` (shown only now). Subscribe to specific `events`, or `[\"*\"]`\nfor all of them."
+            "description": "Events are signed with the returned `secret` (shown only now). Subscribe to specific `events`, or `[\"*\"]`\nfor all of them. A new endpoint is always enabled: `enabled` may be sent as `true` or left out."
           }
         },
         {

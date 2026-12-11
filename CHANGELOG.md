@@ -2,7 +2,9 @@
 
 All notable changes to this package are documented here. The format follows Keep a Changelog; versions follow SemVer.
 
-## Unreleased
+## 0.2.0 - 2026-12-11
+
+- Regenerated from the 0.2.0 OpenAPI description (product `company_type`, balance and webhook endpoint changes).
 
 ## 0.1.0 - 2026-12-09
 
