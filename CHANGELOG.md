@@ -2,6 +2,10 @@
 
 All notable changes to this package are documented here. The format follows Keep a Changelog; versions follow SemVer.
 
+## 0.3.0 - 2026-12-11
+
+- Regenerated from the 0.3.0 OpenAPI description (`GET /office-addresses`, product `addresses`, `use_office_service` / `office_address_id` and `use_service_address_service` / `service_address_id`).
+
 ## 0.2.0 - 2026-12-11
 
 - Regenerated from the 0.2.0 OpenAPI description (product `company_type`, balance and webhook endpoint changes).

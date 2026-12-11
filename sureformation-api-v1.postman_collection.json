@@ -1373,7 +1373,7 @@
                 "registered-office"
               ]
             },
-            "description": "UK: registered_office {line_1, line_2, town, county, postcode, country}, business_address (optional).\nIreland: registered_email, and use_office_service, use_agent with agent_number, or registered_office\n{line_1, line_2, town, county, eircode}."
+            "description": "UK: registered_office {line_1, line_2, town, county, postcode, country}, business_address (optional). Or, when the\norder has one of our registered office products, `use_office_service: true` with an optional `office_address_id`\n(GET /v1/office-addresses) instead of registered_office: we fill in our address and return its id as\n`office_address_id`. Without an id the default is used. `422` if the order has no such product or the id is\nnot one it supplies.\nIreland: registered_email, and use_office_service, use_agent with agent_number, or registered_office\n{line_1, line_2, town, county, eircode}."
           }
         },
         {
@@ -1397,7 +1397,7 @@
                 "people"
               ]
             },
-            "description": "An officer, member, shareholder (subscriber), guarantor or person with significant control (beneficial\nowner), with their roles. Returns the person (personal data masked)."
+            "description": "An officer, member, shareholder (subscriber), guarantor or person with significant control (beneficial\nowner), with their roles. Returns the person (personal data masked).\n\nUK individuals can use our service address when the order has one of our service address products:\n`use_service_address_service: true` with an optional `service_address_id` (GET /v1/office-addresses) instead\nof service_address. A residential address is then required. `422` if the order has no such product."
           }
         },
         {
@@ -1656,6 +1656,40 @@
                 "partner"
               ]
             }
+          }
+        },
+        {
+          "name": "List office addresses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/office-addresses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "office-addresses"
+              ],
+              "query": [
+                {
+                  "key": "product",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "jurisdiction",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "The addresses supplied with the UK address products you can order, so you can show your customer the address\nthey will get before they pay. Each lists the product `id`s that supply it and what it can be used for.\nOrder one of those products on the formation, then use the address with `use_office_service` (registered\noffice) or `use_service_address_service` (a person's service address), optionally choosing it by `id`. Without\nan id the default (`is_default`) is used. Ireland is not covered: Irish formations use `use_office_service`."
           }
         }
       ]
