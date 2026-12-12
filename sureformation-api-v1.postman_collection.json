@@ -1725,14 +1725,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"outcome\": \"approved\",\n  \"note\": \"string\"\n}",
+              "raw": "{\n  \"outcome\": \"approved\",\n  \"note\": \"string\",\n  \"incorporated_on\": \"string\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Moves a submitted formation through review and the registry to `outcome` (approved, changes_requested,\nincorporated or rejected), firing the same webhooks as the live service. `incorporated` sets a test company\nnumber and attaches a placeholder certificate. `note` is the reason for changes_requested and rejected."
+            "description": "Moves a submitted formation through review and the registry to `outcome` (approved, changes_requested,\nincorporated or rejected), firing the same webhooks as the live service. `incorporated` sets a test company\nnumber and attaches a placeholder certificate; an Irish company's officers get test CRO relationship ids (for\nB10), and `incorporated_on` backdates the company and its first filing dates. `note` is the reason for\nchanges_requested and rejected."
           }
         },
         {
@@ -1771,6 +1771,44 @@
               }
             },
             "description": "Moves a submitted filing through review and the registry to `outcome`: `accepted` (UK accepted, Ireland\nregistered) or `rejected` (UK rejected, Ireland returned, with `note` as the reason), firing the same\n`filing.updated` webhooks as the live service. Nothing is sent to a registry and the company record is not\nchanged."
+          }
+        },
+        {
+          "name": "Simulate a company claim decision (sandbox)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sandbox/companies/{{company_id}}/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sandbox",
+                "companies",
+                "{{company_id}}",
+                "simulate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"claim_verified\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Plays our team's check on an Irish company you added by number while its `claim_status` is \"pending\":\n`claim_verified` verifies the claim and returns the company; `claim_rejected` releases it, removing the company\nfrom your account (204 No Content). Each fires the same `company.claim_verified` or `company.claim_rejected`\nwebhook as the live service. A claim cannot be rejected once something was paid for or requested on the company."
           }
         },
         {
@@ -1900,7 +1938,7 @@
                 }
               }
             },
-            "description": "`type` and the `answers` and `files` it takes come from GET /v1/companies/{id}/services. Send JSON, or\nmultipart/form-data when there are files (`answers[field]`, `files[field]`; PDF, Word or images, up to 10 MB\neach). Sending the same type again while the earlier request is unpaid updates that request. Nothing is\ncharged until you submit."
+            "description": "`type` and the `answers` and `files` it takes come from GET /v1/companies/{id}/services. Send JSON, or\nmultipart/form-data when there are files (`answers[field]`, `files[field]`; PDF, Word or images, up to 10 MB\neach). Sending the same type again while the earlier request is unpaid updates that request. Nothing is\ncharged until you submit.\n\nExample, a UK strike-off (DS01):\n`{\"type\": \"company_dissolution\", \"answers\": {\"last_traded_on\": \"2026-08-31\", \"all_directors_agree\": \"yes\",\n\"notes\": \"No assets or debts.\"}}`. A strike-off is refused with 422 `service_not_available` when\n`last_traded_on` is less than 3 months ago (`detail` gives the first date the company can apply), when\n`all_directors_agree` is \"no\", or when the company changed its name in the last 3 months (or a change is in\nprogress). Once paid, `service_request.updated` webhooks follow our team's work on it."
           }
         },
         {

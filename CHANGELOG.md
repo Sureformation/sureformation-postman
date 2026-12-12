@@ -2,6 +2,10 @@
 
 All notable changes to this package are documented here. The format follows Keep a Changelog; versions follow SemVer.
 
+## 0.4.0 - 2026-12-13
+
+- Regenerated from the 0.4.0 OpenAPI description (`POST /sandbox/companies/{id}/simulate`, `incorporated_on` on the formation simulator, officer `relationship_id`, `birth_month` and `birth_year`).
+
 ## 0.3.0 - 2026-12-11
 
 - Regenerated from the 0.3.0 OpenAPI description (`GET /office-addresses`, product `addresses`, `use_office_service` / `office_address_id` and `use_service_address_service` / `service_address_id`).
