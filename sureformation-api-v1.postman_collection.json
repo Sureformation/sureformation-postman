@@ -415,6 +415,30 @@
             },
             "description": "The filings (`type` for POST /v1/companies/{id}/filings, with the `fields` its `data` takes) and the service\nrequests (`type` for POST /v1/companies/{id}/service-requests, with the `fields` its `answers` and `files`\ntake) that apply to this company and are on sale, at your wholesale price: `service` net of VAT\n(`vat_applies`), plus any `registry_fee` (outside the scope of VAT). An `included` filing costs nothing. The\norder may also carry a \"Service charge\" line (the per-order fee and any card fees passed on), with VAT."
           }
+        },
+        {
+          "name": "Refresh a company from its register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "refresh"
+              ]
+            },
+            "description": "Reads the company again from Companies House (UK) or the CRO (Ireland) and updates its register details:\noffice, officers, status, type and the filing dates. Returns the updated company. When anything changed you\nalso get a `company.updated` webhook listing the changed fields (and `company.status_changed` for a new\nstatus). Once per company every 10 minutes (429 with Retry-After). If the register cannot be read the company\nis left unchanged (503 `register_unavailable`); 422 `company_not_found` when it is no longer on the register."
+          }
         }
       ]
     },
@@ -828,6 +852,32 @@
               }
             },
             "description": "Starts a filing of `type` for the company (sending the same type again while a draft is open returns that\ndraft), priced at your wholesale price, and saves `data` when given. `data` takes the type's `fields` from\nGET /v1/companies/{id}/services; errors come back keyed `data.<field>`. Nothing is charged until you submit."
+          }
+        },
+        {
+          "name": "Prefill an annual return (B1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/filings/B1/prefill",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "filings",
+                "B1",
+                "prefill"
+              ]
+            },
+            "description": "Irish companies only. What our B1 form fills in from the CRO, read fresh: `register_directors`,\n`register_secretaries`, `register_office`, `has_register_members` and `members` (the members and their\nholdings), `annual_return_date` and `made_up_to`, `last_return_date`, the last financial year\n(`financial_year_from`, `financial_year_to`) and every other B1 field with the value a new B1 starts\nwith. The keys are the B1 `data` fields of GET /v1/companies/{id}/services, so values can be sent back\nunchanged with POST /v1/companies/{id}/filings. Nothing is saved. 503 `register_unavailable` when the CRO\nregister cannot be read."
           }
         },
         {

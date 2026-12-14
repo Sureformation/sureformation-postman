@@ -2,6 +2,10 @@
 
 All notable changes to this package are documented here. The format follows Keep a Changelog; versions follow SemVer.
 
+## 0.5.0 - 2026-12-14
+
+- Regenerated from the 0.5.0 OpenAPI description (`POST /companies/{id}/refresh`, `GET /companies/{id}/filings/B1/prefill`, `company.updated`).
+
 ## 0.4.0 - 2026-12-13
 
 - Regenerated from the 0.4.0 OpenAPI description (`POST /sandbox/companies/{id}/simulate`, `incorporated_on` on the formation simulator, officer `relationship_id`, `birth_month` and `birth_year`).
